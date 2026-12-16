@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CitySmith Studio</title>
+  <link rel="icon" href="/mark.svg">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/mark.svg" width="34" alt="">CitySmith <span>Studio</span></div>
+  <div class="file"><i data-lucide="file-box"></i><span id="filename">Westhaven</span><small id="demo">Demo</small></div>
+  <button id="help" aria-label="Viewer help" title="Viewer help"><i data-lucide="circle-question-mark"></i></button>
+  <button id="open" class="primary"><i data-lucide="folder-open"></i>Open model</button>
+  <input hidden type="file" id="file" accept=".gml,.xml,.json,.cityjson">
+</header>
+<main>
+  <canvas aria-label="3D building model"></canvas>
+  <section class="panel" id="explorer">
+    <h2><i data-lucide="layers"></i>Explorer<button id="collapse" title="Collapse explorer" aria-label="Collapse explorer"><i data-lucide="panel-left-close"></i></button></h2>
+    <label class="search"><i data-lucide="search"></i><input id="query" type="search" placeholder="Search buildings" aria-label="Search buildings"></label>
+    <div class="subheading">Objects <span id="count"></span><button id="visibility"></button></div>
+    <div id="list"></div>
+  </section>
+  <button class="panel" id="expand" hidden title="Show explorer" aria-label="Show explorer"><i data-lucide="panel-left-open"></i></button>
+  <section class="panel" id="details" hidden>
+    <h2><i data-lucide="sliders-horizontal"></i>Properties<button id="close" title="Deselect" aria-label="Deselect"><i data-lucide="x"></i></button></h2>
+    <div class="identity"><span><i data-lucide="building-2"></i></span><div><strong id="title"></strong><div id="kind"></div></div></div>
+    <dl></dl>
+    <button id="focus"><i data-lucide="scan"></i>Focus on object</button>
+  </section>
+  <div class="panel toolbar">
+    <button id="orbit" title="Orbit (O)" aria-label="Orbit" aria-pressed="true"><i data-lucide="orbit"></i></button>
+    <button id="pan" title="Pan (P)" aria-label="Pan" aria-pressed="false"><i data-lucide="hand"></i></button>
+    <button id="reset" title="Reset view (R)" aria-label="Reset view"><i data-lucide="house"></i></button>
+    <span class="divider"></span>
+    <label><i data-lucide="box"></i><select id="mode" aria-label="Render style"><option value="solid">Solid</option><option value="wire">Wireframe</option></select><i data-lucide="chevron-down"></i></label>
+    <label id="levels" hidden><span class="divider"></span><select id="lod" aria-label="Level of detail"></select><i data-lucide="chevron-down"></i></label>
+    <span class="divider"></span>
+    <button id="fullscreen" title="Toggle full screen" aria-label="Toggle full screen"><i data-lucide="maximize"></i></button>
+  </div>
+  <aside>
+    <button id="north" title="Face north" aria-label="Face north" class="panel">
+      <span>N<svg width="24" height="26" viewBox="0 0 24 26"><path fill="#2563eb" d="M12 1 22 24 12 19 2 24Z"/><path fill="#173d95" d="M12 1 22 24 12 19Z"/></svg></span>
+    </button>
+    <div class="panel zoom">
+      <button id="in" aria-label="Zoom in" title="Zoom in"><i data-lucide="plus"></i></button>
+      <button id="out" aria-label="Zoom out" title="Zoom out"><i data-lucide="minus"></i></button>
+    </div>
+  </aside>
+  <div id="scale"></div>
+  <div id="drop" hidden>Drop a CityGML or CityJSON model here</div>
+  <div role="status" hidden id="message"></div>
+</main>
+<footer>
+  <span><i data-lucide="boxes"></i><span id="stats"></span></span>
+  <span><i data-lucide="eye"></i><span id="visible"></span></span>
+  <span id="crs"></span>
+  <span class="local"><i data-lucide="shield-check"></i>Local processing</span>
+</footer>
+<dialog>
+  <h2>CitySmith Studio<button id="dismiss" aria-label="Close help"><i data-lucide="x"></i></button></h2>
+  <p>Open or drop a CityGML 2.0 (.gml, .xml) or CityJSON (.json, .cityjson) file. Models stay in this browser.</p>
+  <p>Studio displays building polygons in local coordinates, with Z as height. The highest available detail is shown per object by default. Measurements use source units.</p>
+  <dl>
+    <dt>Orbit</dt><dd>Drag</dd>
+    <dt>Pan</dt><dd>Right drag or two fingers</dd>
+    <dt>Zoom</dt><dd>Scroll or pinch</dd>
+    <dt>Select</dt><dd>Click a building</dd>
+    <dt>Focus / Reset</dt><dd>F / R</dd>
+    <dt>Deselect</dt><dd>Esc</dd>
+  </dl>
+  <button class="primary" id="sample">Load Westhaven demo</button>
+</dialog>
+</body>
+</html>

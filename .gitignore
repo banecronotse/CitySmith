@@ -31,3 +31,8 @@ Thumbs.db
 # CityDoctor2 reports written next to validated inputs
 *.citydoctor.xml
 !tests/**/*.citydoctor.xml
+
+# Optional Studio web viewer
+node_modules/
+!studio/package.json
+!studio/package-lock.json

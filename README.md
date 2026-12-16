@@ -28,6 +28,14 @@ CityDoctor2 bridge.
 > CityGML 2.0 schemas in its test suite. See the
 > [Roadmap](https://github.com/banecronotse/CitySmith/blob/main/docs/DESIGN.md#roadmap) for what's planned next.
 
+## View a model in 3D
+
+[CitySmith Studio](https://github.com/banecronotse/CitySmith/tree/main/studio)
+is an optional browser viewer in the source checkout. Open a CityGML or
+CityJSON file, select buildings and switch between the levels of detail
+already in the file. Studio reads files locally and runs independently of
+the Python package.
+
 ## Example output
 
 ### lod
