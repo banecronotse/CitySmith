@@ -34,5 +34,3 @@ Thumbs.db
 
 # Optional Studio web viewer
 node_modules/
-!studio/package.json
-!studio/package-lock.json

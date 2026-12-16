@@ -24,6 +24,9 @@ compatible with 3.10.
   capability. `citygml.py` holds namespaces and XML helpers, `geometry.py`
   pure numeric helpers.
 - `src/citysmith/data/`: bundled CityGML 2.0 XML schemas.
+- `studio/`: optional browser 3D viewer (JavaScript, Three.js, Vite),
+  independent of the Python package and not shipped to PyPI. Its own
+  tests run with `npm test` in that folder; CI runs them too.
 - `tests/test_smoke.py`: all tests. Small fixture files live in `tests/`
   and its subfolders; `tests/README.md` says where they come from.
 

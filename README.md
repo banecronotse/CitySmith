@@ -28,14 +28,6 @@ CityDoctor2 bridge.
 > CityGML 2.0 schemas in its test suite. See the
 > [Roadmap](https://github.com/banecronotse/CitySmith/blob/main/docs/DESIGN.md#roadmap) for what's planned next.
 
-## View a model in 3D
-
-[CitySmith Studio](https://github.com/banecronotse/CitySmith/tree/main/studio)
-is an optional browser viewer in the source checkout. Open a CityGML or
-CityJSON file, select buildings and switch between the levels of detail
-already in the file. Studio reads files locally and runs independently of
-the Python package.
-
 ## Example output
 
 ### lod
@@ -253,6 +245,18 @@ print(vr.error_counts, vr.pdf_report_path)
   to third-party readers.
 - Reproducible ids for clean diffs and CI.
 - Pure Python plus `lxml`; runs the same on Windows, macOS and Linux.
+
+## View a model in 3D (experimental)
+
+[CitySmith Studio](https://github.com/banecronotse/CitySmith/tree/main/studio),
+contributed by [Adem Koçdoğan](https://github.com/admkcdn), is an optional
+browser viewer in the source checkout. Open a CityGML or CityJSON file,
+select buildings and switch between the levels of detail already in the
+file. Studio reads files locally, needs Node.js and is not part of the
+`pip` package. It is experimental: files up to 30 MiB, Building and
+BuildingPart geometry only. See
+[studio/README.md](https://github.com/banecronotse/CitySmith/blob/main/studio/README.md)
+for how to run it.
 
 ## Development
 

@@ -39,6 +39,10 @@ Changelog = "https://github.com/banecronotse/CitySmith/blob/main/CHANGELOG.md"
 [project.scripts]
 citysmith = "citysmith.cli:main"
 
+[tool.hatch.build.targets.sdist]
+# The optional browser viewer is not part of the Python package.
+exclude = ["studio/", "docs/images/studio.jpg"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/citysmith"]
 artifacts = ["src/citysmith/data/*.yml"]

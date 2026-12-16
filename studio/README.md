@@ -4,7 +4,14 @@ Inspect CityGML 2.0 buildings and CitySmith's CityJSON exports in a local
 3D viewer. Studio is a standalone JavaScript app built with Three.js and
 Vite. The Python CLI and its dependencies are unchanged.
 
-![Westhaven demo with Atlas Tower selected in Studio](../docs/images/studio.jpg)
+![220 LOD3 buildings from Belgrade open in Studio](../docs/images/studio.jpg)
+
+*220 LOD3 buildings from Belgrade (CIRC-BOOST project data), a 26 MiB
+CityGML 2.0 file cut with `citysmith crop`.*
+
+Studio is experimental and was contributed by
+[Adem Koçdoğan](https://github.com/admkcdn) in
+[#1](https://github.com/banecronotse/CitySmith/pull/1).
 
 ## Run from a checkout
 
