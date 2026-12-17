@@ -449,6 +449,43 @@ def test_semantics_classifies_installations(tmp_path):
         assert inst.get(q(GML, "id")) is not None  # id was added
 
 
+def _box_installation(iid, x0, y0, z0, dx, dy, dz):
+    """A BuildingInstallation shaped as a box: four walls and a roof."""
+    x1, y1, z1 = x0 + dx, y0 + dy, z0 + dz
+    walls = [
+        [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), (x0, y0, z0)],
+        [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1), (x1, y0, z0)],
+        [(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1), (x1, y1, z0)],
+        [(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)],
+    ]
+    roof = [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), (x0, y0, z1)]
+    return ('<bldg:outerBuildingInstallation><bldg:BuildingInstallation '
+            f'gml:id="{iid}">'
+            + _surface("WallSurface", f"{iid}_w",
+                       [_poly(f"{iid}_w{i}", w) for i, w in enumerate(walls)])
+            + _surface("RoofSurface", f"{iid}_r", [_poly(f"{iid}_rp", roof)])
+            + '</bldg:BuildingInstallation></bldg:outerBuildingInstallation>')
+
+
+def test_semantics_chimney_must_be_chimney_sized(tmp_path):
+    """Above the eave, a 1 x 1 m box is a chimney, but a 6 m long flat strip
+    (a cornice or parapet) is left unknown and listed in the report."""
+    from citysmith.semantics import enhance_semantics
+    roof = [(0, 0, 10), (10, 0, 10), (10, 10, 10), (0, 10, 10), (0, 0, 10)]
+    src = _write_gml(tmp_path, "sizes.gml", _building("B1", [
+        _box_installation("CHIM", 4, 4, 10, 1, 1, 1.2),
+        _box_installation("CORNICE", 2, 0, 10, 6, 0.4, 0.5),
+        _surface("RoofSurface", "R", [_poly("Rp", roof)]),
+    ]))
+    report = enhance_semantics(str(src), str(tmp_path / "sizes_sem.gml"))
+    assert report.classified == {"chimney": 1, "balcony": 0, "unknown": 1}
+    assert report.too_large_for_chimney == ["CORNICE"]
+    root = etree.parse(str(tmp_path / "sizes_sem.gml")).getroot()
+    fn = {i.get(q(GML, "id")): [f.text for f in i.iter(q(BLDG, "function"))]
+          for i in root.iter(q(BLDG, "BuildingInstallation"))}
+    assert fn == {"CHIM": ["1030"], "CORNICE": []}
+
+
 def test_semantics_assigns_readable_ids_anchored_to_building(tmp_path):
     """Wall/Window ids with no id of their own get <building>_<type>_000N,
     not an opaque UUID; Window is a real gap this fixture exercises (it

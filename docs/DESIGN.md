@@ -314,6 +314,10 @@ dormers) as modelled in the LOD3 CityGRID/UVM exports it was written against.
      above it a chimney or other roof structure;
    - otherwise (eave unknown), a `RoofSurface` + `WallSurface` combination (a
      small roofed box shape) falls back to chimney;
+   - a chimney answer from either of the two rules above also needs a
+     footprint of at most `CHIMNEY_MAX_SPAN` (3 m) across; wider roof
+     structures (cornices, parapets, dormers) are left unknown and listed
+     in `SemanticReport.too_large_for_chimney`;
    - anything matching none of these is left unclassified.
 3. **Eave height** (`compute_eaves`): the lowest point of every `RoofSurface`
    belonging to the building's own main shell, explicitly excluding roof
@@ -334,11 +338,13 @@ dormers) as modelled in the LOD3 CityGRID/UVM exports it was written against.
 
 The eave-height heuristic is the user's own idea, developed to catch real
 balconies that the source CityGRID export doesn't reliably tag with
-`OuterFloorSurface` (verified on real data: 352 balconies, 2246 chimneys, 0
-unknown, up from 0 balconies found with a structure-only, no-eave approach).
-Known limitation, tracked on the [Roadmap](#roadmap): no size/shape filter
-yet, so a low canopy or awning below the eave can be misclassified as a
-balcony.
+`OuterFloorSurface`. Measured later on the 505-building Belgrade delivery, it
+added 33 balconies beyond the 647 found by the floor test, while 461 roof
+structures above the eave were too wide to be chimneys; the size test was
+added for those ("report, do not guess"). Numbers and limits are in
+[METHODOLOGY](METHODOLOGY.md#semantic-enrichment). Still open, tracked on the
+[Roadmap](#roadmap): no shape filter below the eave, so a low canopy or
+awning can be misclassified as a balcony.
 
 ## Watertightness: measured reality, not assumption
 

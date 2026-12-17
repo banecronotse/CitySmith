@@ -22,7 +22,7 @@ from . import __version__
 from .core import enhance, inspect as inspect_source
 from .crop import crop as crop_source
 from .merge import merge as merge_sources, MergeError
-from .semantics import enhance_semantics
+from .semantics import CHIMNEY_MAX_SPAN, enhance_semantics
 from .cityjson import convert
 from .citydoctor import validate, CityDoctorNotFound, CityDoctorError
 from .schema import validate_schema, SchemaError
@@ -389,6 +389,14 @@ def _cmd_semantics(args) -> int:
     c = report.classified
     print(f"classified          : {sum(c.values())} total "
           f"({c['balcony']} balcony, {c['chimney']} chimney, {c['unknown']} unknown)")
+    if report.too_large_for_chimney:
+        n = len(report.too_large_for_chimney)
+        print(f"  unknown because above the eave but wider than {CHIMNEY_MAX_SPAN} m "
+              f"(cornice, parapet, dormer?): {n}")
+        for fid in report.too_large_for_chimney[:10]:
+            print(f"    {fid}")
+        if n > 10:
+            print(f"    ... and {n - 10} more")
     if report.no_anchor_ids:
         print(f"  ids with no owning Building/BuildingPart found, fell back to the old "
               f"UUID scheme: {len(report.no_anchor_ids)}")

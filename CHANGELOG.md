@@ -17,6 +17,16 @@ All notable changes to this project are documented here. The format follows
   `pyproject.toml`, and the upload uses PyPI trusted publishing (no API
   token).
 
+### Changed
+- `semantics`: a roof installation is called a chimney only if its
+  footprint is at most 3 m across (`CHIMNEY_MAX_SPAN`). Wider ones
+  (cornices, parapet strips, dormers) are left unknown and listed by id in
+  the new `SemanticReport.too_large_for_chimney` and in the CLI output. On
+  505 Belgrade LOD3 buildings this moves 461 of 2,257 former chimneys to
+  unknown.
+- README and METHODOLOGY explain the classification order with an
+  elevation figure, measured counts and known limits.
+
 ## [0.2.0] - 2026-10-13
 
 First release published on PyPI (`pip install citysmith`). It covers all

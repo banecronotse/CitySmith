@@ -6,8 +6,8 @@ Applies the project's LoD3 rulebook fixes that need no geometry surgery:
     boundary surface carries a persistent gml:id, readable and anchored to
     its owning Building/BuildingPart's own id (e.g. `JAPR34_wall_0001`)
     rather than an opaque UUID,
-  * classify each building installation from its structure (an OuterFloorSurface
-    means balcony; a roof-plus-wall box means chimney),
+  * classify each building installation as balcony or chimney (floor test,
+    then eave test, then shape test; a chimney must also be chimney sized),
   * add the required bldg:function code and a `type` generic attribute,
   * add an aggregating bldg:lod3Geometry that references the installation's
     boundary polygons, if one is missing.
@@ -19,6 +19,7 @@ of scope here and are left for a later tier.
 
 from __future__ import annotations
 
+import math
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -34,6 +35,13 @@ _ID_NAMESPACE = uuid.UUID("1b9d6bcd-0c6f-5a1e-9d0a-10b0c0ffee00")
 
 # CityGML BuildingInstallation_function codes (SIG3D standard code list).
 FUNCTION_CODES = {"chimney": "1030", "balcony": "1000"}
+
+# Largest footprint diameter (metres, horizontal) still accepted as a chimney.
+# Set from samples of 505 Belgrade LOD3 buildings, labelled by eye: between
+# 2.5 and 3 m 7 of 10 were chimneys, between 3 and 4.5 m 1 of 10 (the rest
+# cornices, parapet strips, roof edges and dormers). Larger ones are left
+# unknown and listed in the report instead of being guessed.
+CHIMNEY_MAX_SPAN = 3.0
 
 # Building/BuildingPart are the anchor everything else is named from, not
 # something this scheme renames; they keep whatever id the source already
@@ -71,6 +79,8 @@ class SemanticReport:
     types_added: int = 0
     lod3geometry_added: int = 0
     classified: dict = field(default_factory=lambda: {"chimney": 0, "balcony": 0, "unknown": 0})
+    # ids of roof installations left unknown because they are too large for a chimney
+    too_large_for_chimney: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return self.__dict__.copy()
@@ -196,22 +206,47 @@ def eave_for(inst, feature_eave, building_eave):
     return building_eave.get(top_bl) if top_bl is not None else None
 
 
-def classify_installation(inst, eave=None, mid_z=None) -> str | None:
+def _horizontal_span(el):
+    """Largest horizontal distance between any two vertices under an element
+    (its footprint diameter, independent of orientation), or None."""
+    pts = set()
+    for pos in el.iter(q(GML, "posList")):
+        if pos.text:
+            pts.update((round(p[0], 3), round(p[1], 3)) for p in parse_pos_list(pos.text))
+    if not pts:
+        return None
+    pts = list(pts)
+    best = 0.0
+    for i, (x1, y1) in enumerate(pts):
+        for x2, y2 in pts[i + 1:]:
+            d = (x1 - x2) ** 2 + (y1 - y2) ** 2
+            if d > best:
+                best = d
+    return math.sqrt(best)
+
+
+def classify_installation(inst, eave=None, mid_z=None, span=None) -> str | None:
     """Classify a BuildingInstallation.
 
     An OuterFloorSurface is a decisive balcony signal. Otherwise, when the
     building eave is known, an installation whose body sits below the eave is a
-    balcony and one above it is a chimney/roof structure. Without a known eave,
-    fall back to surface types (roof+wall box means chimney).
+    balcony and one above it is a chimney. Without a known eave, fall back to
+    surface types (roof+wall box means chimney). A chimney answer also needs
+    the footprint to be chimney sized (`span` at most CHIMNEY_MAX_SPAN);
+    larger roof structures (cornices, parapets, dormers) are left unknown.
     """
     types = {localname(s) for s in inst.iter() if localname(s).endswith("Surface")}
     if "OuterFloorSurface" in types:
         return "balcony"
     if eave is not None and mid_z is not None:
-        return "balcony" if mid_z < eave else "chimney"
-    if "RoofSurface" in types and "WallSurface" in types:
-        return "chimney"
-    return None
+        kind = "balcony" if mid_z < eave else "chimney"
+    elif "RoofSurface" in types and "WallSurface" in types:
+        kind = "chimney"
+    else:
+        return None
+    if kind == "chimney" and span is not None and span > CHIMNEY_MAX_SPAN:
+        return None
+    return kind
 
 
 def _has_child(el, tag_local: str) -> bool:
@@ -277,11 +312,16 @@ def enhance_semantics(input_path: str, output_path: str, *, add_ids: bool = True
     # installation id to reference, even on an --no-ids run.
     feature_eave, building_eave = compute_eaves(root) if classify else ({}, {})
     for inst in root.iter(q(BLDG, "BuildingInstallation")):
-        _assign_id(inst, "BuildingInstallation", counters, report, overwrite_ids=overwrite_ids)
+        inst_id = _assign_id(inst, "BuildingInstallation", counters, report,
+                             overwrite_ids=overwrite_ids)
         if classify:
             ext = _z_extent(inst)
             mid = (ext[0] + ext[1]) / 2 if ext else None
-            kind = classify_installation(inst, eave_for(inst, feature_eave, building_eave), mid)
+            eave = eave_for(inst, feature_eave, building_eave)
+            span = _horizontal_span(inst)
+            kind = classify_installation(inst, eave, mid, span)
+            if kind is None and classify_installation(inst, eave, mid) == "chimney":
+                report.too_large_for_chimney.append(inst_id)
         else:
             kind = None
         report.classified["unknown" if kind is None else kind] += 1

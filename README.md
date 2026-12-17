@@ -51,6 +51,30 @@ attribute and a readable `gml:id`:
 
 <img src="https://raw.githubusercontent.com/banecronotse/CitySmith/main/docs/images/capability_semantics.png" alt="The same building before and after citysmith semantics: before, balcony and chimney are plain grey geometry; after, the balcony is classified green and the chimney purple" width="100%">
 
+**How it decides.** The source data gives no label, so CitySmith reads the
+geometry. Each installation goes through four checks in a fixed order, and
+the first check that gives an answer decides:
+
+1. **Floor test.** An installation with an `OuterFloorSurface` is a balcony.
+2. **Eave test.** Otherwise its mid-height is compared with the eave, the
+   lowest point of its own building's main roof. Below the eave means
+   balcony, above it means chimney candidate.
+3. **Shape test.** If no eave can be found, a box of roof and wall surfaces
+   is a chimney candidate.
+4. **Size test.** A chimney candidate wider than 3 m is not called a
+   chimney. On real data these were mostly cornices, parapet strips and
+   dormers.
+
+Anything still undecided stays unknown and is listed by id in the report.
+Geometry is never changed. The figure runs CitySmith's own functions on a
+real building:
+
+<img src="https://raw.githubusercontent.com/banecronotse/CitySmith/main/docs/images/capability_semantics_method.png" alt="East elevation of a real LOD3 building with the eave drawn as a dashed line: balconies below it are green, six small roof structures above it are purple chimneys, a 21 m wide cornice above it is hatched grey and left unknown; a panel on the right lists the floor, eave, shape and size tests" width="100%">
+
+On 505 LOD3 buildings from Belgrade (2,937 installations) this gives 680
+balconies, 1,796 chimneys and 461 unknown. The limits are listed in
+[METHODOLOGY](docs/METHODOLOGY.md#semantic-enrichment).
+
 What changes in the file, shown on the test fixture `tests/semantics/CS1_lod3.gml`:
 
 <img src="https://raw.githubusercontent.com/banecronotse/CitySmith/main/docs/images/capability_semantics_xml.png" alt="XML of a BuildingInstallation before and after: ids, a type attribute, the function code and an lod3Geometry aggregate are added" width="100%">

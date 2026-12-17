@@ -212,16 +212,71 @@ installation's existing polygons by their own ids (here the source export's
 `UUID_` polygon ids, which `semantics` leaves as they are), so no geometry is
 copied.
 
-The balcony/chimney call is made by **eave height**: an `OuterFloorSurface`
-is a decisive balcony signal on its own; otherwise, an installation whose
-body sits below the building's own eave (the lowest point of its main roof,
-excluding the installation's own roof) is a balcony, above it a chimney or
-other roof structure. This catches real balconies that source CityGRID
-exports don't reliably tag with `OuterFloorSurface`, verified on real data:
-352 balconies and 2246 chimneys classified, 0 left unknown. See
-[Semantic enrichment](DESIGN.md#semantic-enrichment) in the design doc
-for the full classification order and the known limitation (no filter yet
-for low canopies/awnings misread as balconies).
+### How an installation is classified
+
+`classify_installation` applies these checks in order. The first one that
+gives an answer decides.
+
+1. **Floor test.** An `OuterFloorSurface` among the installation's boundary
+   surfaces makes it a balcony, at any height.
+2. **Eave test.** Otherwise the installation's mid-height (halfway between
+   its lowest and highest vertex) is compared with the eave of its own
+   `Building` or `BuildingPart`. The eave is the lowest point of that
+   feature's roof surfaces; roof surfaces that belong to installations are
+   ignored, so a chimney cap never defines the eave. Below the eave means
+   balcony, at or above it means chimney candidate.
+3. **Shape test.** If no eave is known, a box of `RoofSurface` and
+   `WallSurface` is a chimney candidate.
+4. **Size test.** A chimney candidate becomes a chimney only if its
+   footprint is at most `CHIMNEY_MAX_SPAN` (3 m) across, measured as the
+   largest horizontal distance between two of its vertices.
+5. Anything else stays unknown. Roof installations rejected by the size test
+   are listed by id in the report (`too_large_for_chimney`).
+
+![How balconies and chimneys are told apart](images/capability_semantics_method.png)
+
+### Measured on real data
+
+On the Belgrade LOD3 delivery (505 buildings, 2,937 installations):
+
+| Decided by | Result | Count |
+|---|---|---|
+| Floor test | balcony | 647 |
+| Eave test | balcony | 33 |
+| Eave test plus size test | chimney | 1,796 |
+| Size test | unknown, listed | 461 |
+| Shape test | chimney | 0 |
+
+The 3 m limit was set from random samples of chimney candidates, shown as
+3D views and labelled by eye. Between 2.5 m and 3 m across, 7 of 10 were
+chimneys (long multi-flue stacks among them). Between 3 m and 4.5 m, 1 of 10
+was; the rest were cornices, parapet strips, roof edges and dormers. These
+are small samples checked by eye, not a labelled reference, so they show how
+the rule behaves, not a measured accuracy.
+
+### Known limits
+
+- **Balconies come from the floor test.** The eave test adds only 33 of the
+  680 balconies. As a cross-check, on the 647 floor-tagged balconies the eave
+  test alone agrees in 480 cases (74%). Where it disagrees, a low annex roof
+  pulls the building's lowest roof point down, so balconies of the main
+  block sit above that "eave". Files without `OuterFloorSurface` therefore
+  get weaker balcony results.
+- **Two classes only.** Dormers, roof windows, canopies, stairs and roof
+  terraces are not separate classes. A dormer or roof window smaller than
+  3 m is still called a chimney, and a canopy or awning below the eave is
+  called a balcony.
+- **Size test uses one fixed limit**, chosen on one city's data. Other data
+  sources may need a different value, and some real chimneys wider than
+  3 m end up unknown.
+- **Source modelling errors pass through.** For example a chimney modelled
+  down to the ground still counts as a chimney if its mid-height is above
+  the eave.
+- **Only `BuildingInstallation` is classified.** Chimneys modelled as
+  `gen:GenericCityObject` or as part of the roof surface are not touched.
+
+See [Semantic enrichment](DESIGN.md#semantic-enrichment) in the design doc
+for why the rule is built this way.
 
 ## Watertightness: measured reality, not assumption
 
