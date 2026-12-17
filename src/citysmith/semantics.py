@@ -43,6 +43,11 @@ FUNCTION_CODES = {"chimney": "1030", "balcony": "1000"}
 # unknown and listed in the report instead of being guessed.
 CHIMNEY_MAX_SPAN = 3.0
 
+# A chimney candidate whose bounding box (grown by this margin, metres) holds
+# the centre of a roof window is the frame of that window, not a chimney. On
+# the Belgrade data 178 of 1,796 chimney candidates were such frames.
+ROOF_WINDOW_MARGIN = 0.3
+
 # Building/BuildingPart are the anchor everything else is named from, not
 # something this scheme renames; they keep whatever id the source already
 # gives them (or fall back to the old deterministic UUID scheme if missing).
@@ -81,6 +86,9 @@ class SemanticReport:
     classified: dict = field(default_factory=lambda: {"chimney": 0, "balcony": 0, "unknown": 0})
     # ids of roof installations left unknown because they are too large for a chimney
     too_large_for_chimney: list = field(default_factory=list)
+    # ids of chimney candidates left unknown because a roof window sits inside
+    # them (in practice the frame of that roof window)
+    on_roof_window: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return self.__dict__.copy()
@@ -225,6 +233,41 @@ def _horizontal_span(el):
     return math.sqrt(best)
 
 
+def roof_window_centres(root):
+    """Centre points of every Window that sits on a building's own RoofSurface,
+    grouped by the sourceline of the top-level Building they belong to."""
+    out: dict = defaultdict(list)
+    for win in root.iter(q(BLDG, "Window")):
+        ancs = list(win.iterancestors())
+        if not any(localname(a) == "RoofSurface" for a in ancs):
+            continue
+        if any(localname(a) == "BuildingInstallation" for a in ancs):
+            continue
+        tops = [a for a in ancs if localname(a) == "Building"]
+        pts = [p for pos in win.iter(q(GML, "posList")) if pos.text
+               for p in parse_pos_list(pos.text)]
+        if tops and pts:
+            n = len(pts)
+            out[tops[-1].sourceline].append(tuple(sum(p[i] for p in pts) / n for i in range(3)))
+    return out
+
+
+def _covers_roof_window(inst, roof_windows, margin=ROOF_WINDOW_MARGIN):
+    """True if the centre of a roof window of the same building lies inside the
+    installation's bounding box, grown by `margin` metres on every side."""
+    tops = [a for a in inst.iterancestors() if localname(a) == "Building"]
+    centres = roof_windows.get(tops[-1].sourceline) if tops else None
+    if not centres:
+        return False
+    pts = [p for pos in inst.iter(q(GML, "posList")) if pos.text
+           for p in parse_pos_list(pos.text)]
+    if not pts:
+        return False
+    lo = [min(p[i] for p in pts) - margin for i in range(3)]
+    hi = [max(p[i] for p in pts) + margin for i in range(3)]
+    return any(all(lo[i] <= c[i] <= hi[i] for i in range(3)) for c in centres)
+
+
 def classify_installation(inst, eave=None, mid_z=None, span=None) -> str | None:
     """Classify a BuildingInstallation.
 
@@ -311,6 +354,7 @@ def enhance_semantics(input_path: str, output_path: str, *, add_ids: bool = True
     # add_ids: classification/function/type/lod3Geometry below all need an
     # installation id to reference, even on an --no-ids run.
     feature_eave, building_eave = compute_eaves(root) if classify else ({}, {})
+    roof_windows = roof_window_centres(root) if classify else {}
     for inst in root.iter(q(BLDG, "BuildingInstallation")):
         inst_id = _assign_id(inst, "BuildingInstallation", counters, report,
                              overwrite_ids=overwrite_ids)
@@ -322,6 +366,9 @@ def enhance_semantics(input_path: str, output_path: str, *, add_ids: bool = True
             kind = classify_installation(inst, eave, mid, span)
             if kind is None and classify_installation(inst, eave, mid) == "chimney":
                 report.too_large_for_chimney.append(inst_id)
+            elif kind == "chimney" and _covers_roof_window(inst, roof_windows):
+                kind = None
+                report.on_roof_window.append(inst_id)
         else:
             kind = None
         report.classified["unknown" if kind is None else kind] += 1

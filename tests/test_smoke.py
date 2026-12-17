@@ -486,6 +486,31 @@ def test_semantics_chimney_must_be_chimney_sized(tmp_path):
     assert fn == {"CHIM": ["1030"], "CORNICE": []}
 
 
+def test_semantics_roof_window_frame_is_not_a_chimney(tmp_path):
+    """A small box above the eave that holds a roof window of the building is
+    that window's frame: left unknown and listed, while a box next to no
+    window stays a chimney."""
+    from citysmith.semantics import enhance_semantics
+    roof = [(0, 0, 10), (10, 0, 10), (10, 10, 10), (0, 10, 10), (0, 0, 10)]
+    win = [(6, 6, 10), (7, 6, 10), (7, 7, 10), (6, 7, 10), (6, 6, 10)]
+    roof_with_window = (
+        '<bldg:boundedBy><bldg:RoofSurface gml:id="R"><bldg:lod3MultiSurface>'
+        f'<gml:MultiSurface>{_poly("Rp", roof)}</gml:MultiSurface></bldg:lod3MultiSurface>'
+        '<bldg:opening><bldg:Window gml:id="W"><bldg:lod3MultiSurface>'
+        f'<gml:MultiSurface>{_poly("Wp", win)}</gml:MultiSurface>'
+        '</bldg:lod3MultiSurface></bldg:Window></bldg:opening>'
+        '</bldg:RoofSurface></bldg:boundedBy>')
+    src = _write_gml(tmp_path, "roofwin.gml", _building("B1", [
+        _box_installation("CHIM", 2, 2, 10, 1, 1, 1.2),
+        _box_installation("FRAME", 5.9, 5.9, 10, 1.2, 1.2, 0.3),
+        roof_with_window,
+    ]))
+    report = enhance_semantics(str(src), str(tmp_path / "roofwin_sem.gml"))
+    assert report.classified == {"chimney": 1, "balcony": 0, "unknown": 1}
+    assert report.on_roof_window == ["FRAME"]
+    assert report.too_large_for_chimney == []
+
+
 def test_semantics_assigns_readable_ids_anchored_to_building(tmp_path):
     """Wall/Window ids with no id of their own get <building>_<type>_000N,
     not an opaque UUID; Window is a real gap this fixture exercises (it

@@ -397,6 +397,13 @@ def _cmd_semantics(args) -> int:
             print(f"    {fid}")
         if n > 10:
             print(f"    ... and {n - 10} more")
+    if report.on_roof_window:
+        n = len(report.on_roof_window)
+        print(f"  unknown because a roof window sits inside (window frame?): {n}")
+        for fid in report.on_roof_window[:10]:
+            print(f"    {fid}")
+        if n > 10:
+            print(f"    ... and {n - 10} more")
     if report.no_anchor_ids:
         print(f"  ids with no owning Building/BuildingPart found, fell back to the old "
               f"UUID scheme: {len(report.no_anchor_ids)}")

@@ -230,8 +230,12 @@ gives an answer decides.
 4. **Size test.** A chimney candidate becomes a chimney only if its
    footprint is at most `CHIMNEY_MAX_SPAN` (3 m) across, measured as the
    largest horizontal distance between two of its vertices.
-5. Anything else stays unknown. Roof installations rejected by the size test
-   are listed by id in the report (`too_large_for_chimney`).
+5. **Roof window test.** A chimney candidate whose bounding box (grown by
+   0.3 m) holds the centre of one of the building's roof windows (a
+   `Window` on a `RoofSurface`) is the frame of that window, not a chimney.
+6. Anything else stays unknown. Candidates rejected by the size test or the
+   roof window test are listed by id in the report (`too_large_for_chimney`,
+   `on_roof_window`).
 
 ![How balconies and chimneys are told apart](images/capability_semantics_method.png)
 
@@ -243,8 +247,9 @@ On the Belgrade LOD3 delivery (505 buildings, 2,937 installations):
 |---|---|---|
 | Floor test | balcony | 647 |
 | Eave test | balcony | 33 |
-| Eave test plus size test | chimney | 1,796 |
+| Eave, size and roof window tests | chimney | 1,618 |
 | Size test | unknown, listed | 461 |
+| Roof window test | unknown, listed | 178 |
 | Shape test | chimney | 0 |
 
 The 3 m limit was set from random samples of chimney candidates, shown as
@@ -253,6 +258,12 @@ chimneys (long multi-flue stacks among them). Between 3 m and 4.5 m, 1 of 10
 was; the rest were cornices, parapet strips, roof edges and dormers. These
 are small samples checked by eye, not a labelled reference, so they show how
 the rule behaves, not a measured accuracy.
+
+The roof window test came from the same kind of review. None of the
+installations in this file contains a `Window` of its own, but 178 chimney
+candidates sit exactly on one of the building's roof windows. In 10 random
+samples most of them were flat frames lying on the window (median 1.3 m
+across, 0.76 m high), not chimneys.
 
 ### Known limits
 
@@ -269,6 +280,9 @@ the rule behaves, not a measured accuracy.
 - **Size test uses one fixed limit**, chosen on one city's data. Other data
   sources may need a different value, and some real chimneys wider than
   3 m end up unknown.
+- **Roof window test needs modelled roof windows.** It only works when roof
+  windows are `Window` openings on a `RoofSurface`. A real chimney standing
+  right on top of such a window's centre would also be left unknown.
 - **Source modelling errors pass through.** For example a chimney modelled
   down to the ground still counts as a chimney if its mid-height is above
   the eave.

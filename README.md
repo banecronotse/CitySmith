@@ -61,9 +61,10 @@ the first check that gives an answer decides:
    balcony, above it means chimney candidate.
 3. **Shape test.** If no eave can be found, a box of roof and wall surfaces
    is a chimney candidate.
-4. **Size test.** A chimney candidate wider than 3 m is not called a
-   chimney. On real data these were mostly cornices, parapet strips and
-   dormers.
+4. **Size and roof window test.** A chimney candidate wider than 3 m is not
+   called a chimney; on real data these were mostly cornices, parapet strips
+   and dormers. Neither is one that holds a roof window of the building,
+   which is that window's frame.
 
 Anything still undecided stays unknown and is listed by id in the report.
 Geometry is never changed. The figure runs CitySmith's own functions on a
@@ -72,7 +73,7 @@ real building:
 <img src="https://raw.githubusercontent.com/banecronotse/CitySmith/main/docs/images/capability_semantics_method.png" alt="East elevation of a real LOD3 building with the eave drawn as a dashed line: balconies below it are green, six small roof structures above it are purple chimneys, a 21 m wide cornice above it is hatched grey and left unknown; a panel on the right lists the floor, eave, shape and size tests" width="100%">
 
 On 505 LOD3 buildings from Belgrade (2,937 installations) this gives 680
-balconies, 1,796 chimneys and 461 unknown. The limits are listed in
+balconies, 1,618 chimneys and 639 unknown. The limits are listed in
 [METHODOLOGY](docs/METHODOLOGY.md#semantic-enrichment).
 
 What changes in the file, shown on the test fixture `tests/semantics/CS1_lod3.gml`:

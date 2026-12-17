@@ -318,6 +318,9 @@ dormers) as modelled in the LOD3 CityGRID/UVM exports it was written against.
      footprint of at most `CHIMNEY_MAX_SPAN` (3 m) across; wider roof
      structures (cornices, parapets, dormers) are left unknown and listed
      in `SemanticReport.too_large_for_chimney`;
+   - a chimney candidate that holds the centre of one of the building's roof
+     windows (bounding box grown by 0.3 m) is that window's frame and is
+     left unknown too, listed in `SemanticReport.on_roof_window`;
    - anything matching none of these is left unclassified.
 3. **Eave height** (`compute_eaves`): the lowest point of every `RoofSurface`
    belonging to the building's own main shell, explicitly excluding roof

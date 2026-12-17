@@ -24,6 +24,10 @@ All notable changes to this project are documented here. The format follows
   the new `SemanticReport.too_large_for_chimney` and in the CLI output. On
   505 Belgrade LOD3 buildings this moves 461 of 2,257 former chimneys to
   unknown.
+- `semantics`: a chimney candidate that holds the centre of one of the
+  building's roof windows is that window's frame, not a chimney. It is left
+  unknown and listed in the new `SemanticReport.on_roof_window` and in the
+  CLI output (178 cases on the Belgrade buildings).
 - README and METHODOLOGY explain the classification order with an
   elevation figure, measured counts and known limits.
 
