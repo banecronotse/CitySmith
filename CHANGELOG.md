@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 ### Added
+- Studio displays explicit LOD0–3 geometry from generic city objects inside
+  building boundaries, including chimneys in the Belgrade encoding (#2).
 - CitySmith Studio, an optional local 3D viewer in `studio/` for CityGML
   2.0 buildings and CityJSON exports. Open a file, switch between existing
   levels of detail and inspect individual buildings and building parts.

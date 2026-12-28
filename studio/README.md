@@ -49,7 +49,11 @@ thread). Use the CLI for conversion, validation and deriving new LODs.
 
 - CityGML support covers Building and BuildingPart polygons at LOD0–3 with
   LinearRing coordinates in `posList` or `pos`, including interior rings and
-  same-document polygon references. The reader assumes XYZ unless a 2D
+  same-document polygon references. Within a building or part's
+  `bldg:boundedBy`, explicit `gen:lod0Geometry` through `gen:lod3Geometry`
+  on a `gen:GenericCityObject` are displayed with their owner. This includes
+  details such as chimneys without assigning them a semantic class.
+  The reader assumes XYZ unless a 2D
   dimension is given on the list or ring. XML document types are rejected.
 - CityJSON support covers Building and BuildingPart objects with MultiSurface,
   CompositeSurface, Solid, MultiSolid or CompositeSolid geometry, including

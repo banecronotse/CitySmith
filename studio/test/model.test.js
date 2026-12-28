@@ -80,3 +80,41 @@ test('rejects unsupported models, invalid coordinates and document types', () =>
     }
   })), /Invalid polygon/)
 })
+
+test('generic geometry in a building boundary follows its owner and declared LOD', () => {
+  const polygon = id => `<g:Polygon g:id="${id}"><g:exterior><g:LinearRing>
+    <g:posList>0 0 9 1 0 9 1 1 9 0 0 9</g:posList>
+  </g:LinearRing></g:exterior></g:Polygon>`
+  const generic = id => `<detail:GenericCityObject>
+    <detail:lod3Geometry><g:MultiSurface>
+      <g:surfaceMember x:href="#${id}"/>
+      <g:surfaceMember>${polygon(id)}</g:surfaceMember>
+    </g:MultiSurface></detail:lod3Geometry>
+    <detail:lod4Geometry>${polygon(id + '-indoor')}</detail:lod4Geometry>
+  </detail:GenericCityObject>`
+  const { items } = readModel(`<root xmlns:b="http://www.opengis.net/citygml/building/2.0"
+      xmlns:detail="http://www.opengis.net/citygml/generics/2.0"
+      xmlns:g="http://www.opengis.net/gml" xmlns:x="http://www.w3.org/1999/xlink">
+    ${generic('standalone')}
+    <b:Building g:id="house">
+      <b:boundedBy>${generic('chimney')}</b:boundedBy>
+      <b:lod2MultiSurface><g:MultiSurface>
+        <g:surfaceMember>${polygon('roof')}</g:surfaceMember>
+      </g:MultiSurface></b:lod2MultiSurface>
+      <b:consistsOfBuildingPart><b:BuildingPart g:id="annex">
+        <b:boundedBy>${generic('vent')}</b:boundedBy>
+      </b:BuildingPart></b:consistsOfBuildingPart>
+      ${generic('outside-boundary')}
+    </b:Building>
+  </root>`)
+  assert.deepEqual(items.map(i => i.id), ['house', 'annex'])
+  const [house, annex] = items
+  assert.deepEqual([...house.levels.keys()].sort(), ['2', '3'])
+  assert.deepEqual([...annex.levels.keys()], ['3'])
+  for (const item of items) {
+    const faces = item.levels.get('3')
+    assert.equal(faces.length, 1)
+    assert.equal(faces[0].type, undefined)
+    assert.equal(triangulate(faces[0].rings).length, 3)
+  }
+})

@@ -41,6 +41,7 @@ function cityJSON(source) {
 }
 
 const BLDG = 'http://www.opengis.net/citygml/building/2.0'
+const GEN = 'http://www.opengis.net/citygml/generics/2.0'
 const GML = 'http://www.opengis.net/gml'
 const XLINK = 'http://www.w3.org/1999/xlink'
 const elements = (el, name) => Array.from(el.getElementsByTagNameNS(GML, name))
@@ -70,6 +71,18 @@ function openingType(polygon) {
   }
 }
 
+// Some deliveries place roof details inside a building boundary as
+// generic city objects. Keep the declared LOD and the nearest building owner.
+function genericBoundaryLod(node) {
+  const object = node.parentNode
+  if (object.namespaceURI !== GEN || object.localName !== 'GenericCityObject') return
+  for (let parent = object.parentNode; parent; parent = parent.parentNode) {
+    if (parent.namespaceURI !== BLDG) continue
+    if (parent.localName === 'boundedBy') return /^lod([0-3])Geometry$/.exec(node.localName)?.[1]
+    if (['Building', 'BuildingPart'].includes(parent.localName)) return
+  }
+}
+
 function cityGML(source) {
   if (/<!DOCTYPE/i.test(source)) throw new Error('XML document types are unsupported.')
   const doc = new DOMParser().parseFromString(source, 'application/xml')
@@ -87,6 +100,9 @@ function cityGML(source) {
         lod = undefined
       }
       lod = /^lod([0-3])/.exec(node.localName)?.[1] ?? lod
+    } else if (item && node.namespaceURI === GEN) {
+      if (node.localName === 'GenericCityObject') lod = undefined
+      else lod = genericBoundaryLod(node) ?? lod
     }
     if (item && lod) {
       const link = node.getAttributeNS(XLINK, 'href')
