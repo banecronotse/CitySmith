@@ -44,8 +44,16 @@ Use **Viewer help** to load the demo again.
 ## Scope
 
 Files stay in browser memory. Studio has no upload endpoint and never writes
-to the input file. It targets small models (up to 30 MiB, parsed on the main
-thread). Use the CLI for conversion, validation and deriving new LODs.
+to the input file. The limit is 100 MiB per file. Parsing and preparing the
+geometry for all levels run in a dedicated Web Worker. The previous scene
+remains available until the new model is ready. Click **Cancel**, press
+**Esc** or open another file to stop loading.
+
+Dense models can require substantially more browser memory than the file
+size. The XML reader builds a document in memory. Creating scene objects
+and uploading buffers to the GPU still happen on the main thread. If a
+large delivery runs out of memory, use `citysmith crop` to open a subset.
+Use the CLI for conversion, validation and deriving new LODs.
 
 - CityGML support covers Building and BuildingPart polygons at LOD0–3 with
   LinearRing coordinates in `posList` or `pos`, including interior rings and

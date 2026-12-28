@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows
   token).
 
 ### Changed
+- Studio loads local CityGML and CityJSON files up to 100 MiB in a Web
+  Worker. Loading can be cancelled without losing the current scene (#3).
 - `semantics`: a roof installation is called a chimney only if its
   footprint is at most 3 m across (`CHIMNEY_MAX_SPAN`). Wider ones
   (cornices, parapet strips, dormers) are left unknown and listed by id in

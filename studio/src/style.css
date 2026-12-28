@@ -137,3 +137,12 @@ dialog::backdrop { background: #0c24434d; }
   footer { font-size: 10px; }
   #message { width: 90%; top: auto; bottom: 78px; pointer-events: none; }
 }
+#loading {
+  display: flex; align-items: center; gap: 10px; padding: 5px 7px 5px 15px;
+  bottom: 86px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-weight: 500; font-variant-numeric: tabular-nums;
+}
+#cancel { color: var(--blue); background: var(--pale); }
+@media (max-width: 740px) {
+  #loading { font-size: 12px; bottom: 76px; left: var(--inset); transform: none; gap: 4px; }
+}

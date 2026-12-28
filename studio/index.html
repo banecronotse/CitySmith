@@ -51,6 +51,9 @@
   </aside>
   <div id="scale"></div>
   <div id="drop" hidden>Drop a CityGML or CityJSON model here</div>
+  <div class="panel" id="loading" hidden>
+    <span role="status"></span><button id="cancel">Cancel</button>
+  </div>
   <div role="status" hidden id="message"></div>
 </main>
 <footer>
@@ -61,7 +64,7 @@
 </footer>
 <dialog>
   <h2>CitySmith Studio<button id="dismiss" aria-label="Close help"><i data-lucide="x"></i></button></h2>
-  <p>Open or drop a CityGML 2.0 (.gml, .xml) or CityJSON (.json, .cityjson) file. Models stay in this browser.</p>
+  <p>Open or drop a CityGML 2.0 (.gml, .xml) or CityJSON (.json, .cityjson) file. Models up to 100 MiB stay in this browser. Cancel loading with Esc.</p>
   <p>Studio displays building polygons in local coordinates, with Z as height. The highest available detail is shown per object by default. Measurements use source units.</p>
   <dl>
     <dt>Orbit</dt><dd>Drag</dd>

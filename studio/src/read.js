@@ -1,3 +1,5 @@
+import { DOMParser, onWarningStopParsing } from '@xmldom/xmldom'
+
 // Studio's display model uses XYZ coordinates in the source CRS, with Z up.
 // Each level contains polygons expressed as [outer ring, ...holes].
 function feature(id, name, type) {
@@ -72,8 +74,14 @@ function openingType(polygon) {
 
 function cityGML(source) {
   if (/<!DOCTYPE/i.test(source)) throw new Error('XML document types are unsupported.')
-  const doc = new DOMParser().parseFromString(source, 'application/xml')
-  if (doc.getElementsByTagName('parsererror').length) throw new Error('Malformed XML.')
+  // Web Workers have no browser DOMParser. Treat recovered XML as invalid.
+  let doc
+  try {
+    const parser = new DOMParser({ locator: false, onError: onWarningStopParsing })
+    doc = parser.parseFromString(source, 'application/xml')
+  } catch {
+    throw new Error('Malformed XML.')
+  }
   const index = new Map(elements(doc, 'Polygon').filter(gmlId).map(p => [gmlId(p), p]))
   const items = []
   // A solid can reference the same polygon that is inline in a boundary surface.

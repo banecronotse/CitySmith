@@ -5,7 +5,7 @@ import {
   Orbit, Hand, House, Box, ChevronDown, Maximize, Plus, Minus, Boxes, Eye, EyeOff, ShieldCheck
 } from 'lucide'
 import { viewer } from './viewer.js'
-import { readModel } from './read.js'
+import { modelLoader } from './loader.js'
 import { district } from './demo.js'
 
 createIcons({ icons: {
@@ -143,18 +143,19 @@ function show(data, name, level = 'auto') {
   select(model.items.find(i => i.id === priorId) ?? model.items[0])
 }
 
-async function openFile(file) {
-  if (!file) return
-  try {
-    if (file.size > 30 * 1024 * 1024) throw new Error('Please select a model smaller than 30 MB.')
-    show(readModel(await file.text()), file.name)
-  } catch (error) {
-    message(error instanceof SyntaxError ? 'Unable to read this model. Check the file format.' : error.message)
-  }
-}
+const loader = modelLoader({
+  progress(status) {
+    $('#loading').hidden = !status
+    $('#loading span').textContent = status
+    if (status) $('#message').hidden = true
+  },
+  complete: show,
+  fail: message
+})
+$('#cancel').onclick = loader.cancel
 $('#open').onclick = () => $('#file').click()
 $('#file').onchange = event => {
-  openFile(event.target.files[0])
+  loader.open(event.target.files[0])
   event.target.value = ''
 }
 window.ondragover = e => {
@@ -165,7 +166,7 @@ window.ondragleave = e => { if (!e.relatedTarget) $('#drop').hidden = true }
 window.ondrop = e => {
   e.preventDefault()
   $('#drop').hidden = true
-  openFile(e.dataTransfer.files[0])
+  loader.open(e.dataTransfer.files[0])
 }
 $('#lod').onchange = e => {
   try {
@@ -207,12 +208,16 @@ $('#help').onclick = () => $('dialog').showModal()
 $('#dismiss').onclick = () => $('dialog').close()
 $('#sample').onclick = () => {
   $('dialog').close()
+  loader.cancel()
   show(district(), 'Westhaven')
 }
 window.addEventListener('keydown', e => {
   if (e.target.matches('input,select') || $('dialog').open || e.metaKey || e.ctrlKey || e.altKey) return
   const key = e.key.toLowerCase()
-  if (key === 'escape') select()
+  if (key === 'escape') {
+    if ($('#loading').hidden) select()
+    else loader.cancel()
+  }
   const command = { f: 'focus', r: 'reset', p: 'pan', o: 'orbit' }[key]
   if (command) $('#' + command).click()
 })

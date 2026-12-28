@@ -101,21 +101,13 @@ export function viewer(canvas, onPick, onView) {
   function load(next, level = 'auto') {
     const bounds = new T.Box3()
     const displayed = []
-    let origin
     for (const item of next.items) {
       if (item.levels) {
         const lod = level === 'auto'
           ? [...item.levels.keys()].sort((a, b) => Number(b) - Number(a))[0] : level
-        const faces = item.levels.get(lod)
-        if (!faces) continue
-        // Subtract a local origin in double precision before creating GPU buffers.
-        origin ??= new T.Vector3(...faces[0].rings[0][0])
-        const object = surfaceMesh(faces, origin)
-        if (!object.geometry.attributes.position.count) {
-          dispose(object)
-          continue
-        }
-        displayed.push({ ...item, lod, faces: faces.length, object })
+        const buffers = item.levels.get(lod)
+        if (!buffers?.positions.length) continue
+        displayed.push({ ...item, lod, faces: buffers.count, object: surfaceMesh(buffers) })
       } else displayed.push(item)
       const entry = displayed.at(-1)
       entry.bounds = new T.Box3().setFromObject(entry.object)

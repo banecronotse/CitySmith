@@ -278,7 +278,7 @@ contributed by [Adem Koçdoğan](https://github.com/admkcdn), is an optional
 browser viewer in the source checkout. Open a CityGML or CityJSON file,
 select buildings and switch between the levels of detail already in the
 file. Studio reads files locally, needs Node.js and is not part of the
-`pip` package. It is experimental: files up to 30 MiB, Building and
+`pip` package. It is experimental: files up to 100 MiB, Building and
 BuildingPart geometry only. See
 [studio/README.md](https://github.com/banecronotse/CitySmith/blob/main/studio/README.md)
 for how to run it.

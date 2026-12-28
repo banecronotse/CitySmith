@@ -1,12 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DOMParser } from '@xmldom/xmldom'
 import { Triangle, Vector3 } from 'three'
 import { readModel } from '../src/read.js'
-import { triangulate, surfaceMesh } from '../src/geometry.js'
+import { triangulate, surfaceBuffers, surfaceMesh } from '../src/geometry.js'
 
-globalThis.DOMParser = DOMParser
 function fixture(name) {
   return readModel(readFileSync(new URL('../../tests/' + name, import.meta.url), 'utf8'))
 }
@@ -61,7 +59,7 @@ test('all levels of both sample exports produce finite local coordinates', () =>
     for (const item of fixture(file).items) {
       for (const faces of item.levels.values()) {
         const origin = new Vector3(...faces[0].rings[0][0])
-        const mesh = surfaceMesh(faces, origin)
+        const mesh = surfaceMesh(surfaceBuffers(faces, origin))
         const values = mesh.geometry.attributes.position.array
         assert.ok(values.length > 0)
         assert.ok(values.every(n => Math.abs(n) < 100))
