@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
   levels of detail and inspect individual buildings and building parts.
   Contributed by Adem Koçdoğan (#1). CI also runs its tests and build;
   it is left out of the source distribution on PyPI.
+- Studio's Quality Inspector colours building shells by edge incidence,
+  highlights boundary and over-shared edges, compares LOD2 CLI reports
+  and exports local JSON results (#6).
 - Releases are published to PyPI by GitHub Actions
   (`.github/workflows/release.yml`) when a version tag is pushed: tests,
   build and `twine check` run first, the tag must match the version in

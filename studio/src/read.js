@@ -82,6 +82,7 @@ function cityGML(source) {
       if (['Building', 'BuildingPart'].includes(node.localName)) {
         const name = children(node).find(c => c.namespaceURI === GML && c.localName === 'name')
         item = feature(gmlId(node) || 'Object ' + (items.length + 1), name?.textContent, node.localName)
+        if (!gmlId(node)) item.generatedId = true
         items.push(item)
         seen = new Map()
         lod = undefined

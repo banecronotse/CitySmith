@@ -1,15 +1,19 @@
 import './style.css'
 import {
   createIcons, createElement, FileBox, CircleQuestionMark, FolderOpen, Layers,
-  PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, X, Building2, Scan,
+  ScanLine, Download, FileInput, PanelLeftClose, PanelLeftOpen, Search,
+  SlidersHorizontal, X, Building2, Scan,
   Orbit, Hand, House, Box, ChevronDown, Maximize, Plus, Minus, Boxes, Eye, EyeOff, ShieldCheck
 } from 'lucide'
 import { viewer } from './viewer.js'
 import { readModel } from './read.js'
 import { district } from './demo.js'
+import { qualitySample } from './quality-sample.js'
+import { inspector } from './inspector.js'
 
 createIcons({ icons: {
-  FileBox, CircleQuestionMark, FolderOpen, Layers, PanelLeftClose, PanelLeftOpen, Search,
+  ScanLine, Download, FileInput, FileBox, CircleQuestionMark, FolderOpen, Layers,
+  PanelLeftClose, PanelLeftOpen, Search,
   SlidersHorizontal, X, Building2, Scan, Orbit, Hand, House, Box, ChevronDown, Maximize,
   Plus, Minus, Boxes, Eye, ShieldCheck
 } })
@@ -42,6 +46,8 @@ try {
   throw error
 }
 
+const quality = inspector(view, updateList, message)
+
 function collapse(hide) {
   $('#explorer').hidden = hide
   $('#expand').hidden = !hide
@@ -56,7 +62,8 @@ function eye(button, visible, name) {
 
 function updateList() {
   const query = $('#query').value.toLowerCase().trim()
-  const filtered = model.items.filter(i => (i.name + ' ' + i.id).toLowerCase().includes(query))
+  const filtered = model.items.filter(i =>
+    quality.matches(i) && (i.name + ' ' + i.id).toLowerCase().includes(query))
   $('#count').textContent = filtered.length
   const shown = model.items.filter(i => !i.hidden).length
   $('#visible').textContent = shown + ' visible'
@@ -70,7 +77,15 @@ function updateList() {
     name.textContent = item.name
     label.title = item.id
     label.append(createElement(Building2), name)
-    label.onclick = () => select(item)
+    if (quality.enabled()) {
+      label.dataset.status = item.quality.status
+      label.title += ' · ' + quality.label(item)
+      label.setAttribute('aria-label', item.name + ', ' + quality.label(item))
+    }
+    label.onclick = () => {
+      select(item)
+      if (quality.enabled()) view.focus()
+    }
     const toggle = document.createElement('button')
     eye(toggle, !item.hidden, item.name)
     toggle.onclick = () => {
@@ -96,6 +111,7 @@ function select(item) {
     view.refresh()
   }
   view.select(item)
+  quality.details(item)
   $('#details').hidden = !item
   updateList()
   if (!item) return
@@ -122,6 +138,7 @@ function select(item) {
 function show(data, name, level = 'auto') {
   const priorId = data === source && selected?.id
   model = view.load(data, level)
+  quality.display(model, data !== source)
   if (data !== source) {
     const levels = [...new Set(data.items.flatMap(i => i.levels ? [...i.levels.keys()] : []))]
     $('#levels').hidden = levels.length < 2
@@ -130,7 +147,7 @@ function show(data, name, level = 'auto') {
     $('#lod').dataset.last = 'auto'
     $('#filename').textContent = name
     $('#filename').title = name
-    $('#demo').hidden = !data.demo
+    $('#demo').hidden = !data.demo && !data.sample
     $('#query').value = ''
     $('#mode').value = 'solid'
     view.shade('solid')
@@ -140,7 +157,8 @@ function show(data, name, level = 'auto') {
   $('#message').hidden = true
   $('#stats').textContent = model.items.length + (model.items.length === 1 ? ' object' : ' objects')
   $('#crs').textContent = data.crs || (data.demo ? 'Local coordinates' : '')
-  select(model.items.find(i => i.id === priorId) ?? model.items[0])
+  select(model.items.find(i => i.id === priorId) ?? (model.sample ? model.items[4] : model.items[0]))
+  if (compact.matches && quality.enabled()) collapse(false)
 }
 
 async function openFile(file) {
@@ -176,6 +194,21 @@ $('#lod').onchange = e => {
   }
   e.target.dataset.last = e.target.value
 }
+function westhaven() {
+  $('#quality').setAttribute('aria-pressed', 'false')
+  show(district(), 'Westhaven')
+}
+$('#quality').onclick = () => {
+  if (model.sample) return westhaven()
+  $('#quality').setAttribute('aria-pressed', String(!quality.enabled()))
+  if (model.demo) show(qualitySample(), 'Shell checks')
+  else {
+    quality.display(model, false)
+    quality.details(selected)
+    updateList()
+  }
+  collapse(false)
+}
 $('#query').oninput = updateList
 $('#visibility').onclick = () => {
   const hide = model.items.some(i => !i.hidden)
@@ -207,7 +240,7 @@ $('#help').onclick = () => $('dialog').showModal()
 $('#dismiss').onclick = () => $('dialog').close()
 $('#sample').onclick = () => {
   $('dialog').close()
-  show(district(), 'Westhaven')
+  westhaven()
 }
 window.addEventListener('keydown', e => {
   if (e.target.matches('input,select') || $('dialog').open || e.metaKey || e.ctrlKey || e.altKey) return
@@ -218,4 +251,7 @@ window.addEventListener('keydown', e => {
 })
 
 collapse(compact.matches)
-show(district(), 'Westhaven')
+if (new URLSearchParams(location.search).has('inspect')) {
+  $('#quality').setAttribute('aria-pressed', 'true')
+  show(qualitySample(), 'Shell checks')
+} else westhaven()

@@ -12,22 +12,47 @@
   <div class="brand"><img src="/mark.svg" width="34" alt="">CitySmith <span>Studio</span></div>
   <div class="file"><i data-lucide="file-box"></i><span id="filename">Westhaven</span><small id="demo">Demo</small></div>
   <button id="help" aria-label="Viewer help" title="Viewer help"><i data-lucide="circle-question-mark"></i></button>
+  <button id="quality" title="Quality Inspector" aria-label="Quality Inspector" aria-pressed="false"><i data-lucide="scan-line"></i><span>Quality Inspector</span></button>
   <button id="open" class="primary"><i data-lucide="folder-open"></i>Open model</button>
   <input hidden type="file" id="file" accept=".gml,.xml,.json,.cityjson">
 </header>
 <main>
   <canvas aria-label="3D building model"></canvas>
   <section class="panel" id="explorer">
-    <h2><i data-lucide="layers"></i>Explorer<button id="collapse" title="Collapse explorer" aria-label="Collapse explorer"><i data-lucide="panel-left-close"></i></button></h2>
+    <h2><i data-lucide="layers"></i><span id="explorer-title">Explorer</span><button id="collapse" title="Collapse explorer" aria-label="Collapse explorer"><i data-lucide="panel-left-close"></i></button></h2>
+    <div id="inspector" hidden>
+      <p id="sample-note">Sample buildings with intentional defects</p>
+      <div class="filters" role="group" aria-label="Filter objects by quality">
+        <button data-filter="all">All objects<b></b></button>
+        <button data-filter="open" data-status="open">Open<b></b></button>
+        <button data-filter="review" data-status="review">Review<b></b></button>
+        <button data-filter="closed" data-status="closed">Closed<b></b></button>
+        <button data-filter="skipped" data-status="skipped">Skipped<b></b></button>
+      </div>
+      <div class="edge-totals"><span><b id="boundary-total"></b>Boundary edges</span><span><b id="shared-total"></b>Over-shared</span></div>
+    </div>
     <label class="search"><i data-lucide="search"></i><input id="query" type="search" placeholder="Search buildings" aria-label="Search buildings"></label>
     <div class="subheading">Objects <span id="count"></span><button id="visibility"></button></div>
     <div id="list"></div>
+    <div id="reports" hidden>
+      <p id="comparison" role="status" hidden></p>
+      <button id="compare" title="Compare with a CitySmith lod JSON report"><i data-lucide="file-input"></i>Compare CLI report</button>
+      <input id="report-file" type="file" accept=".json" hidden>
+      <button id="export" class="primary"><i data-lucide="download"></i>Export JSON</button>
+    </div>
   </section>
   <button class="panel" id="expand" hidden title="Show explorer" aria-label="Show explorer"><i data-lucide="panel-left-open"></i></button>
   <section class="panel" id="details" hidden>
     <h2><i data-lucide="sliders-horizontal"></i>Properties<button id="close" title="Deselect" aria-label="Deselect"><i data-lucide="x"></i></button></h2>
     <div class="identity"><span><i data-lucide="building-2"></i></span><div><strong id="title"></strong><div id="kind"></div></div></div>
     <dl></dl>
+    <div id="finding" hidden>
+      <div id="result"></div>
+      <div class="edge-key">Boundary edges<b id="boundary-count"></b></div>
+      <div class="edge-key shared">Over-shared edges<b id="shared-count"></b></div>
+      <p id="quality-note"></p>
+      <label><input id="edges" type="checkbox" checked>Highlight edges</label>
+    </div>
     <button id="focus"><i data-lucide="scan"></i>Focus on object</button>
   </section>
   <div class="panel toolbar">
@@ -63,6 +88,8 @@
   <h2>CitySmith Studio<button id="dismiss" aria-label="Close help"><i data-lucide="x"></i></button></h2>
   <p>Open or drop a CityGML 2.0 (.gml, .xml) or CityJSON (.json, .cityjson) file. Models stay in this browser.</p>
   <p>Studio displays building polygons in local coordinates, with Z as height. The highest available detail is shown per object by default. Measurements use source units.</p>
+  <p>Quality Inspector counts edge uses at the displayed levels. Open means a boundary edge, Review flags over-shared edges or collapsed geometry, and Closed means every edge is paired. LOD0 is skipped. This check cannot verify all geometry errors.</p>
+  <p>Filter the list and click a result to focus. Compare a CitySmith lod JSON report at LOD2. Exports include all loaded objects at the current levels, including hidden ones.</p>
   <dl>
     <dt>Orbit</dt><dd>Drag</dd>
     <dt>Pan</dt><dd>Right drag or two fingers</dd>

@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { surfaceMesh } from './geometry.js'
 
 export function viewer(canvas, onPick, onView) {
@@ -20,6 +23,10 @@ export function viewer(canvas, onPick, onView) {
   scene.add(sun, new T.HemisphereLight(0xffffff, 0xcbd7ef, 1.88))
   const world = new T.Group()
   scene.add(world)
+  const highlights = new T.Group()
+  scene.add(highlights)
+  let inspecting = false, showEdges = true
+  const tints = { open: 0xff918b, review: 0xffc465, closed: 0x64cfad, skipped: 0xc4cedc }
   const picker = new T.Raycaster()
   const home = new T.Vector3(0.64, 0.84, 1).normalize()
   let model, selection, down, pending, style = 'solid'
@@ -67,6 +74,8 @@ export function viewer(canvas, onPick, onView) {
     if (model.demo) {
       frame(new T.Box3().setFromCenterAndSize(new T.Vector3(0, 16, 0), new T.Vector3()),
         home, Math.max(125, 88 / camera.right))
+    } else if (model.sample) {
+      frame(model.bounds, home, Math.max(72, 82 / camera.right))
     } else frame(model.bounds, home)
   }
   function focus() {
@@ -75,20 +84,45 @@ export function viewer(canvas, onPick, onView) {
   }
   function updateMaterial(item) {
     const material = item.object.material
-    material.color.set(item === selection ? 0x4384ff : model.demo ? 0xffffff : 0xe7ebf1)
+    const tint = inspecting && item.quality && tints[item.quality.status]
+    material.color.set(tint || (item === selection ? 0x4384ff : model.demo ? 0xffffff : 0xe7ebf1))
+    material.emissive.set(tint && item === selection ? 0x242424 : 0)
     material.wireframe = style === 'wire'
     if (item.object.children[0]) item.object.children[0].visible = style === 'solid'
     item.object.visible = !item.hidden
+  }
+  // Draw just the selected object's findings, including edges behind walls.
+  function updateHighlights() {
+    dispose(highlights)
+    highlights.clear()
+    if (!inspecting || !showEdges || !selection?.quality || selection.hidden) return
+    const { boundary, overShared } = selection.quality
+    const origin = model.origin
+    for (const [segments, color] of [[boundary, 0xd9093c], [overShared, 0xff9600]]) {
+      if (!segments.length) continue
+      const positions = []
+      for (const segment of segments) {
+        for (const [x, y, z] of segment) positions.push(x - origin.x, z - origin.z, origin.y - y)
+      }
+      const geometry = new LineSegmentsGeometry().setPositions(positions)
+      const lines = new LineSegments2(geometry, new LineMaterial({
+        color, linewidth: 3, depthTest: false, depthWrite: false, transparent: true
+      }))
+      lines.renderOrder = 2
+      highlights.add(lines)
+    }
   }
   function select(item) {
     const old = selection
     selection = item
     if (old) updateMaterial(old)
     if (item) updateMaterial(item)
+    updateHighlights()
     render()
   }
   function refresh() {
     model.items.forEach(updateMaterial)
+    updateHighlights()
     renderer.shadowMap.needsUpdate = true
     render()
   }
@@ -128,7 +162,7 @@ export function viewer(canvas, onPick, onView) {
     world.clear()
     selection = null
     const span = Math.max(1, bounds.getSize(new T.Vector3()).length())
-    model = { ...next, items: displayed, bounds, span }
+    model = { ...next, items: displayed, bounds, span, origin }
     for (const item of displayed) world.add(item.object)
     if (next.ground) world.add(next.ground)
     else {
@@ -168,6 +202,12 @@ export function viewer(canvas, onPick, onView) {
   })
   return {
     load, select, refresh, reset, focus,
+    quality(enabled, edges) {
+      if (!enabled && !inspecting) return
+      inspecting = enabled
+      showEdges = edges
+      refresh()
+    },
     shade(mode) {
       style = mode
       if (model.ground) model.ground.visible = mode !== 'wire'
